@@ -60,6 +60,15 @@
         <label class="full">章节<input type="text" id="editChapter" maxlength="40"></label>
         <label class="full">方歌<textarea id="editSong" rows="4" maxlength="300"></textarea></label>
         <label class="full">备注（可选）<textarea id="editNote" rows="2" maxlength="300"></textarea></label>
+        <label class="full">是否记得（与复习进度同步）
+          <select id="editRemember">
+            <option value="keep">不改变当前进度</option>
+            <option value="remember">记得 · 推进到下一复习节点</option>
+            <option value="forget">不记得 · 回到起点立即重学</option>
+            <option value="clear">清除复习安排（重置为未学习）</option>
+          </select>
+          <span class="muted" id="rememberProgress" style="font-weight:400;"></span>
+        </label>
       </div>
       <div class="modal-actions between">
         <button class="danger-btn hidden" id="deleteCardBtn" type="button">删除卡片</button>
