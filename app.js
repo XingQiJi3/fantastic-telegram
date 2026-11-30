@@ -444,7 +444,13 @@
         return '<div class="formula-row"><span class="fname">' + esc(c.name) + "</span>" +
           '<span class="tag">' + esc(c.level) + "</span>" +
           '<span class="tag">' + esc(stageLabel(c.stage)) + "</span>" +
-          '<span class="tag">' + (c.reviewCount || 0) + " 次 · " + timing + "</span></div>";
+          '<span class="tag">' + (c.reviewCount || 0) + " 次 · " + timing + "</span>" +
+          '<select class="stat-remember" data-id="' + esc(c.id) + '" title="更改此方剂的学习进度" style="font-size:11px;padding:2px 6px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);max-width:130px">' +
+          '<option value="keep">进度不变</option>' +
+          '<option value="remember">记得</option>' +
+          '<option value="forget">不记得</option>' +
+          '<option value="clear">清除进度</option>' +
+          "</select></div>";
       }).join("");
       var open = openChapters[i] ? " open" : "";
       return '<div class="chapter-stat' + open + '" data-index="' + i + '">' +
@@ -593,6 +599,18 @@
 
     // 统计页
     if (PAGE === "stats") {
+      on("chapterStats", "change", function (e) {
+        var sel = e.target.closest(".stat-remember");
+        if (!sel) return;
+        var card = state.cards.find(function (c) { return c.id === sel.dataset.id; });
+        if (!card) return;
+        var choice = sel.value;
+        syncRememberProgress(card, choice);
+        saveState();
+        refreshChrome();
+        renderStats();
+        toast("「" + card.name + "」" + (choice === "remember" ? "已记得" : choice === "forget" ? "已忘却" : choice === "clear" ? "已清除进度" : "进度未变"));
+      });
       on("chapterStats", "click", function (e) {
         var head = e.target.closest(".chapter-stat-head");
         if (!head) return;
