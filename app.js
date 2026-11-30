@@ -66,6 +66,32 @@
     return state.daily[key];
   }
 
+  // 编辑卡片时，根据“是否记得”的选择同步复习进度（与复习页 rateCurrent 的口径一致）
+  function syncRememberProgress(card, choice) {
+    if (choice === "keep") return;
+    if (choice === "remember") {
+      card.stage = Math.min((card.stage || 0) + 1, INTERVALS.length);
+      card.dueAt = nextDue(card.stage);
+      card.reviewCount = (card.reviewCount || 0) + 1;
+      card.lastReviewed = Date.now();
+    } else if (choice === "forget") {
+      card.stage = 0;
+      card.dueAt = Date.now() + INTERVALS[0].ms;
+      card.reviewCount = (card.reviewCount || 0) + 1;
+      card.lastReviewed = Date.now();
+    } else if (choice === "clear") {
+      card.stage = 0;
+      card.dueAt = null;
+      card.reviewCount = 0;
+      card.lastReviewed = null;
+    }
+  }
+  function rememberProgressText(card) {
+    if (!card) return "新卡片将从「未开始」记录复习进度。";
+    var timing = !card.stage ? "未开始" : isDue(card) ? "待复习" : "下次 " + fmtTime(card.dueAt);
+    return "当前：" + stageLabel(card.stage) + " · 复习 " + (card.reviewCount || 0) + " 次 · " + timing;
+  }
+
   // ---------- 状态 ----------
   var state = loadState();
   var session = null;
@@ -333,6 +359,10 @@
     $("editChapter").value = card ? card.chapter : "";
     $("editSong").value = card ? card.song : "";
     $("editNote").value = card ? (card.note || "") : "";
+    var rememberSel = $("editRemember");
+    if (rememberSel) rememberSel.value = "keep";
+    var progressEl = $("rememberProgress");
+    if (progressEl) progressEl.textContent = rememberProgressText(card);
     $("deleteCardBtn").classList.toggle("hidden", isNewCard);
     openModal("editModal");
   }
@@ -349,23 +379,27 @@
       song: song,
       note: $("editNote").value.trim()
     };
+    var rememberChoice = $("editRemember") ? $("editRemember").value : "keep";
     if (isNewCard) {
       data.id = "custom-" + Date.now();
       data.stage = 0;
       data.dueAt = null;
       data.reviewCount = 0;
       data.lastReviewed = null;
+      syncRememberProgress(data, rememberChoice);
       state.cards.push(data);
     } else {
       var card = state.cards.find(function (c) { return c.id === editingId; });
       if (!card) return;
       Object.keys(data).forEach(function (k) { card[k] = data[k]; });
+      syncRememberProgress(card, rememberChoice);
     }
     saveState();
     closeModal("editModal");
     renderLibrary();
     refreshChrome();
-    toast(isNewCard ? "卡片已新增" : "卡片已更新");
+    var syncTip = rememberChoice === "keep" ? "" : "，复习进度已同步";
+    toast((isNewCard ? "卡片已新增" : "卡片已更新") + syncTip);
   }
 
   function deleteCard() {
